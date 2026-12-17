@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Inter", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    max-width: 100%;
+    overflow-x: clip;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+  }
+}
+
+.tabular-nums-inter {
+  font-family: "Inter", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv05" 1;
+}
+
+.card-surface {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#ffffff, #ffffff) padding-box,
+    linear-gradient(
+      135deg,
+      rgba(238, 77, 45, 0.34) 0%,
+      rgba(245, 158, 11, 0.26) 45%,
+      rgba(100, 116, 139, 0.32) 100%
+    ) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 1px 3px rgba(15, 23, 42, 0.05),
+    0 8px 24px -12px rgba(15, 23, 42, 0.08);
+}
+
+.dark .card-surface {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#131a2a, #131a2a) padding-box,
+    linear-gradient(
+      135deg,
+      rgba(255, 122, 82, 0.38) 0%,
+      rgba(251, 191, 36, 0.24) 48%,
+      rgba(148, 163, 184, 0.26) 100%
+    ) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 1px 3px rgba(0, 0, 0, 0.32),
+    0 10px 24px -12px rgba(0, 0, 0, 0.5);
+}
+
+.kpi-card-gradient {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(135deg, #ffffff 0%, #fffaf7 58%, #fff1ea 100%) padding-box,
+    linear-gradient(
+      135deg,
+      rgba(238, 77, 45, 0.44) 0%,
+      rgba(245, 158, 11, 0.36) 48%,
+      rgba(238, 77, 45, 0.26) 100%
+    ) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 1px 3px rgba(15, 23, 42, 0.05),
+    0 8px 20px -14px rgba(238, 77, 45, 0.22);
+  transition: box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.kpi-card-gradient:hover {
+  background:
+    linear-gradient(135deg, #ffffff 0%, #fff9f5 55%, #ffede3 100%) padding-box,
+    linear-gradient(
+      135deg,
+      rgba(238, 77, 45, 0.64) 0%,
+      rgba(245, 158, 11, 0.48) 52%,
+      rgba(238, 77, 45, 0.38) 100%
+    ) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 2px 8px rgba(15, 23, 42, 0.06),
+    0 10px 24px -12px rgba(238, 77, 45, 0.28);
+}
+
+.dark .kpi-card-gradient {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(135deg, #141b2d 0%, #171e31 58%, #211c2c 100%) padding-box,
+    linear-gradient(
+      135deg,
+      rgba(255, 122, 82, 0.46) 0%,
+      rgba(251, 191, 36, 0.32) 48%,
+      rgba(148, 163, 184, 0.26) 100%
+    ) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 3px rgba(0, 0, 0, 0.32),
+    0 10px 22px -14px rgba(0, 0, 0, 0.5);
+}
+
+.dark .kpi-card-gradient:hover {
+  background:
+    linear-gradient(135deg, #161e32 0%, #192136 55%, #261f33 100%) padding-box,
+    linear-gradient(
+      135deg,
+      rgba(255, 122, 82, 0.64) 0%,
+      rgba(251, 191, 36, 0.42) 52%,
+      rgba(255, 122, 82, 0.32) 100%
+    ) border-box;
+}
+
+.btn-primary-coral {
+  background-image: linear-gradient(135deg, #ff6433 0%, #ee4d2d 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(238, 77, 45, 0.24);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.btn-primary-coral:hover:not(:disabled) {
+  filter: brightness(1.04);
+  box-shadow: 0 4px 12px rgba(238, 77, 45, 0.32);
+}
+
+.btn-primary-coral:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.auth-radial-glow {
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(255, 100, 51, 0.1) 0%, rgba(247, 247, 245, 0) 60%),
+    linear-gradient(to right, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+.dark .auth-radial-glow {
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(255, 100, 51, 0.14) 0%, rgba(11, 15, 25, 0) 60%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
