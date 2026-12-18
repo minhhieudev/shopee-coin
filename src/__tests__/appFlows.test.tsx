@@ -20,14 +20,14 @@ describe('Shopee Coin Manager UI flows', () => {
     })
   })
 
-  it('renders AuthView, validates short password, and signs in with admin account', async () => {
+  it('renders AuthView, validates short password, and enters/exits demo workspace', async () => {
     const user = userEvent.setup()
     render(<App />)
 
     expect(screen.getByRole('heading', { name: 'Shopee Coin Manager' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Preview with sample data/i })).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Email or Username')).toHaveValue('admin')
-    expect(screen.getByLabelText('Password')).toHaveValue('1234567')
+    expect(screen.getByLabelText('Email or Username')).toHaveValue('')
+    expect(screen.getByLabelText('Password')).toHaveValue('')
 
     // Switch to Sign Up tab and back
     await user.click(screen.getByRole('button', { name: /Sign Up/i }))
@@ -44,17 +44,12 @@ describe('Shopee Coin Manager UI flows', () => {
     await user.click(screen.getByRole('button', { name: /Continue/i }))
     expect(screen.getByRole('alert')).toHaveTextContent('Password must be at least 6 characters')
 
-    // Sign in with temporary local admin credentials
-    await user.clear(emailInput)
-    await user.clear(passInput)
-    await user.type(emailInput, 'admin')
-    await user.type(passInput, '1234567')
-    await user.click(screen.getByRole('button', { name: /Continue/i }))
+    // Enter demo workspace via store action and sign out back to AuthView
+    useAppStore.getState().enterDemoMode('accounts')
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Accounts & Coins' })).toBeInTheDocument()
     })
     expect(useAppStore.getState().accounts.length).toBe(16)
-    expect(screen.queryByText(/Viewing Demo Mode/i)).not.toBeInTheDocument()
 
     // Sign out back to AuthView
     await user.click(screen.getByRole('button', { name: 'Sign out' }))

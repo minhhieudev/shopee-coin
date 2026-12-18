@@ -18,8 +18,8 @@ import { BrandLogo } from '../common/BrandLogo'
 
 export function AuthView() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
-  const [email, setEmail] = useState('admin')
-  const [password, setPassword] = useState('1234567')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberSession, setRememberSession] = useState(true)
@@ -36,14 +36,7 @@ export function AuthView() {
     setLocalError(null)
     clearAuthError()
     if (nextMode === 'register') {
-      if (email === 'admin' && password === '1234567') {
-        setEmail('')
-        setPassword('')
-      }
       setConfirmPassword('')
-    } else if (!email && !password) {
-      setEmail('admin')
-      setPassword('1234567')
     }
   }
 
@@ -53,8 +46,8 @@ export function AuthView() {
     clearAuthError()
 
     const cleanEmail = email.trim()
-    const isLocalAdminAttempt = mode === 'login' && cleanEmail.toLowerCase() === 'admin'
-    if (!cleanEmail || (!isLocalAdminAttempt && !cleanEmail.includes('@'))) {
+    const isAdminAlias = mode === 'login' && cleanEmail.toLowerCase() === 'admin'
+    if (!cleanEmail || (!isAdminAlias && !cleanEmail.includes('@'))) {
       setLocalError('Please enter a valid email address or username.')
       return
     }

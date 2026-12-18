@@ -55,37 +55,6 @@ interface PersistedPrefs {
 
 const PREFS_KEY = 'scm_prefs_v1'
 const SEEDED_PRESETS_KEY_PREFIX = 'scm_presets_seeded_'
-const LOCAL_ADMIN_KEY = 'scm_local_admin_v8'
-const LOCAL_ADMIN_USER_ID = 'local-admin-001'
-
-interface LocalAdminStorage {
-  signedIn: boolean
-  phones: PhoneDevice[]
-  accounts: ShopeeAccount[]
-  taskTypes: CoinTaskType[]
-  dailyLogs: DailyTaskLog[]
-  vouchers: Voucher[]
-  voucherPresets: VoucherPreset[]
-  transactions: CoinTransaction[]
-  customerGroups: CustomerGroup[]
-  savedProducts: SavedProduct[]
-}
-
-function buildDefaultLocalAdminWorkspace(): LocalAdminStorage {
-  const demo = createDemoDataset()
-  return {
-    signedIn: true,
-    phones: demo.phones.map((p) => ({ ...p, userId: LOCAL_ADMIN_USER_ID })),
-    accounts: demo.accounts.map((a) => ({ ...a, userId: LOCAL_ADMIN_USER_ID })),
-    taskTypes: demo.taskTypes.map((t) => ({ ...t, userId: LOCAL_ADMIN_USER_ID })),
-    dailyLogs: demo.dailyLogs.map((l) => ({ ...l, userId: LOCAL_ADMIN_USER_ID })),
-    vouchers: demo.vouchers.map((v) => ({ ...v, userId: LOCAL_ADMIN_USER_ID })),
-    voucherPresets: demo.voucherPresets.map((p) => ({ ...p, userId: LOCAL_ADMIN_USER_ID })),
-    transactions: demo.transactions.map((tx) => ({ ...tx, userId: LOCAL_ADMIN_USER_ID })),
-    customerGroups: demo.customerGroups.map((g) => ({ ...g, userId: LOCAL_ADMIN_USER_ID })),
-    savedProducts: demo.savedProducts.map((p) => ({ ...p, userId: LOCAL_ADMIN_USER_ID })),
-  }
-}
 
 function syncPhonesFromAccounts(
   existingPhones: PhoneDevice[],
@@ -116,50 +85,6 @@ function syncPhonesFromAccounts(
   }
 
   return added.length > 0 ? [...existingPhones, ...added] : existingPhones
-}
-
-function loadLocalAdminData(): LocalAdminStorage | null {
-  try {
-    const raw = localStorage.getItem(LOCAL_ADMIN_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<LocalAdminStorage>
-    if (!Array.isArray(parsed.accounts) || !Array.isArray(parsed.taskTypes)) return null
-    const phones = Array.isArray(parsed.phones) ? parsed.phones : []
-    return {
-      signedIn: Boolean(parsed.signedIn),
-      phones: syncPhonesFromAccounts(phones, parsed.accounts, LOCAL_ADMIN_USER_ID),
-      accounts: parsed.accounts,
-      taskTypes: parsed.taskTypes,
-      dailyLogs: Array.isArray(parsed.dailyLogs) ? parsed.dailyLogs : [],
-      vouchers: Array.isArray(parsed.vouchers) ? parsed.vouchers : [],
-      voucherPresets: Array.isArray(parsed.voucherPresets) ? parsed.voucherPresets : [],
-      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-      customerGroups: Array.isArray(parsed.customerGroups) ? parsed.customerGroups : [],
-      savedProducts: Array.isArray(parsed.savedProducts) ? parsed.savedProducts : [],
-    }
-  } catch {
-    return null
-  }
-}
-
-function saveLocalAdminData(data: LocalAdminStorage) {
-  try {
-    localStorage.setItem(LOCAL_ADMIN_KEY, JSON.stringify(data))
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function createLocalAdminUser(): User {
-  return {
-    id: LOCAL_ADMIN_USER_ID,
-    aud: 'authenticated',
-    role: 'authenticated',
-    email: 'admin',
-    app_metadata: {},
-    user_metadata: {},
-    created_at: new Date().toISOString(),
-  } as User
 }
 
 function loadPrefs(): PersistedPrefs {
@@ -512,12 +437,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   exitDemoMode: () => {
-    if (get().isLocalAdmin) {
-      const existing = loadLocalAdminData()
-      if (existing) {
-        saveLocalAdminData({ ...existing, signedIn: false })
-      }
-    }
     set({
       user: null,
       isDemoMode: false,
@@ -559,39 +478,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     const tabParam = params.get('tab') as ActiveTab | null
     const requestedTab = tabParam && VALID_TABS.includes(tabParam) ? tabParam : undefined
 
-    const restoreLocalAdmin = () => {
-      const saved = loadLocalAdminData()
-      if (!saved?.signedIn) return false
-      set({
-        user: createLocalAdminUser(),
-        isDemoMode: true,
-        isLocalAdmin: true,
-        authInitialized: true,
-        authError: null,
-        isLoading: false,
-        isSyncing: false,
-        phones: saved.phones,
-        accounts: saved.accounts,
-        taskTypes: saved.taskTypes,
-        dailyLogs: saved.dailyLogs,
-        vouchers: saved.vouchers,
-        voucherPresets: saved.voucherPresets,
-        transactions: saved.transactions,
-        customerGroups: saved.customerGroups,
-        savedProducts: saved.savedProducts,
-        todayDateKey: getVietnamDateKey(),
-        lastSyncedAt: new Date().toISOString(),
-        activeTab: requestedTab ?? get().activeTab,
-      })
-      return true
-    }
-
     if (!isSupabaseConfigured) {
       if (demoRequested) {
         get().enterDemoMode(requestedTab)
-        return () => {}
-      }
-      if (restoreLocalAdmin()) {
         return () => {}
       }
       set({
@@ -608,7 +497,6 @@ export const useAppStore = create<AppState>((set, get) => ({
           return
         }
         if (get().isDemoMode) return
-        if (restoreLocalAdmin()) return
         bootstrappedUserId = null
         if (realtimeChannel) {
           void supabase.removeChannel(realtimeChannel)
@@ -723,40 +611,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   signIn: async (email, password) => {
-    const cleanIdentity = email.trim().toLowerCase()
-    if (cleanIdentity === 'admin' && password === '1234567') {
-      const existing = loadLocalAdminData()
-      const data = existing
-        ? { ...existing, signedIn: true }
-        : buildDefaultLocalAdminWorkspace()
-      saveLocalAdminData(data)
-      set({
-        user: createLocalAdminUser(),
-        isDemoMode: true,
-        isLocalAdmin: true,
-        authInitialized: true,
-        authLoading: false,
-        authError: null,
-        isLoading: false,
-        isSyncing: false,
-        phones: data.phones,
-        accounts: data.accounts,
-        taskTypes: data.taskTypes,
-        dailyLogs: data.dailyLogs,
-        vouchers: data.vouchers,
-        voucherPresets: data.voucherPresets,
-        transactions: data.transactions,
-        customerGroups: data.customerGroups,
-        savedProducts: data.savedProducts,
-        todayDateKey: getVietnamDateKey(),
-        lastSyncedAt: new Date().toISOString(),
-        selectedDrawerAccountId: null,
-      })
-      return true
-    }
+    const cleanIdentity = email.trim()
+    const authEmail =
+      cleanIdentity.toLowerCase() === 'admin' ? 'admin@shopee-coin.app' : cleanIdentity
 
     set({ authLoading: true, authError: null })
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    const { error } = await supabase.auth.signInWithPassword({ email: authEmail, password })
     if (error) {
       set({
         authLoading: false,
@@ -3127,23 +2987,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 }))
-
-useAppStore.subscribe((state) => {
-  if (state.isLocalAdmin && state.user) {
-    saveLocalAdminData({
-      signedIn: true,
-      phones: state.phones,
-      accounts: state.accounts,
-      taskTypes: state.taskTypes,
-      dailyLogs: state.dailyLogs,
-      vouchers: state.vouchers,
-      voucherPresets: state.voucherPresets,
-      transactions: state.transactions,
-      customerGroups: state.customerGroups,
-      savedProducts: state.savedProducts,
-    })
-  }
-})
 
 async function ensureDefaultUserSetup(userId: string) {
   const { data: existingTasks } = await supabase
