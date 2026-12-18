@@ -55,6 +55,26 @@ interface PersistedPrefs {
 
 const PREFS_KEY = 'scm_prefs_v1'
 const SEEDED_PRESETS_KEY_PREFIX = 'scm_presets_seeded_'
+const SAVED_PHONES_KEY_PREFIX = 'scm_phones_'
+
+function loadSavedPhones(userId: string): PhoneDevice[] {
+  try {
+    const raw = localStorage.getItem(`${SAVED_PHONES_KEY_PREFIX}${userId}`)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? (parsed as PhoneDevice[]) : []
+  } catch {
+    return []
+  }
+}
+
+function savePhonesForUser(userId: string, phones: PhoneDevice[]) {
+  try {
+    localStorage.setItem(`${SAVED_PHONES_KEY_PREFIX}${userId}`, JSON.stringify(phones))
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function syncPhonesFromAccounts(
   existingPhones: PhoneDevice[],
@@ -732,17 +752,22 @@ export const useAppStore = create<AppState>((set, get) => ({
       if (firstError) throw firstError
 
       const mappedAccounts = ((accRes.data ?? []) as DbShopeeAccount[]).map(mapAccountFromDb)
-      set((s) => ({
-        phones: syncPhonesFromAccounts(s.phones, mappedAccounts, user.id),
-        accounts: mappedAccounts,
-        taskTypes: ((taskRes.data ?? []) as DbCoinTaskType[]).map(mapTaskTypeFromDb),
-        dailyLogs: ((logRes.data ?? []) as DbDailyTaskLog[]).map(mapDailyLogFromDb),
-        vouchers: ((voucherRes.data ?? []) as DbVoucher[]).map(mapVoucherFromDb),
-        voucherPresets: ((presetRes.data ?? []) as DbVoucherPreset[]).map(mapVoucherPresetFromDb),
-        transactions: ((txRes.data ?? []) as DbCoinTransaction[]).map(mapTransactionFromDb),
-        todayDateKey: todayKey,
-        lastSyncedAt: new Date().toISOString(),
-      }))
+      set((s) => {
+        const basePhones = s.phones.length > 0 ? s.phones : loadSavedPhones(user.id)
+        const nextPhones = syncPhonesFromAccounts(basePhones, mappedAccounts, user.id)
+        savePhonesForUser(user.id, nextPhones)
+        return {
+          phones: nextPhones,
+          accounts: mappedAccounts,
+          taskTypes: ((taskRes.data ?? []) as DbCoinTaskType[]).map(mapTaskTypeFromDb),
+          dailyLogs: ((logRes.data ?? []) as DbDailyTaskLog[]).map(mapDailyLogFromDb),
+          vouchers: ((voucherRes.data ?? []) as DbVoucher[]).map(mapVoucherFromDb),
+          voucherPresets: ((presetRes.data ?? []) as DbVoucherPreset[]).map(mapVoucherPresetFromDb),
+          transactions: ((txRes.data ?? []) as DbCoinTransaction[]).map(mapTransactionFromDb),
+          todayDateKey: todayKey,
+          lastSyncedAt: new Date().toISOString(),
+        }
+      })
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to sync data.'
       get().pushToast('error', `Sync error: ${msg}`)
@@ -1194,7 +1219,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       createdAt: nowIso,
       updatedAt: nowIso,
     }
-    set((s) => ({ phones: [...s.phones, created], lastSyncedAt: nowIso }))
+    set((s) => {
+      const nextPhones = [...s.phones, created]
+      if (!s.isDemoMode) savePhonesForUser(user.id, nextPhones)
+      return { phones: nextPhones, lastSyncedAt: nowIso }
+    })
     get().pushToast('success', `Added phone "${created.name}"`)
     return created
   },
@@ -1268,13 +1297,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     const nowIso = new Date().toISOString()
     const phoneName = existing.name
 
-    set((s) => ({
-      phones: s.phones.filter((p) => p.id !== id),
-      accounts: s.accounts.map((a) =>
-        a.deviceName?.trim() === phoneName ? { ...a, deviceName: null, updatedAt: nowIso } : a,
-      ),
-      lastSyncedAt: nowIso,
-    }))
+    set((s) => {
+      const nextPhones = s.phones.filter((p) => p.id !== id)
+      if (!s.isDemoMode && s.user) savePhonesForUser(s.user.id, nextPhones)
+      return {
+        phones: nextPhones,
+        accounts: s.accounts.map((a) =>
+          a.deviceName?.trim() === phoneName ? { ...a, deviceName: null, updatedAt: nowIso } : a,
+        ),
+        lastSyncedAt: nowIso,
+      }
+    })
 
     if (!state.isDemoMode && state.user) {
       const affectedIds = state.accounts
