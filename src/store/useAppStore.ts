@@ -1344,7 +1344,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       .insert({
         user_id: user.id,
         name: input.name.trim(),
-        username: input.username?.trim() || null,
+        username: input.username?.trim() || cleanGmail || null,
         phone_last4: input.phoneLast4?.trim() || null,
         device_name: cleanDevice,
         tags: input.tags ?? [],
@@ -1435,7 +1435,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() }
     if (input.name !== undefined) payload.name = input.name.trim()
-    if (input.username !== undefined) payload.username = input.username?.trim() || null
+    if (input.username !== undefined) {
+      payload.username = input.username?.trim() || input.gmail?.trim() || null
+    } else if (input.gmail !== undefined) {
+      payload.username = input.gmail?.trim() || null
+    }
     if (input.phoneLast4 !== undefined) payload.phone_last4 = input.phoneLast4?.trim() || null
     if (input.deviceName !== undefined) payload.device_name = input.deviceName?.trim() || null
     if (input.tags !== undefined) payload.tags = input.tags

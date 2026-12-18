@@ -106,7 +106,7 @@ export function mapAccountFromDb(row: DbShopeeAccount): ShopeeAccount {
     id: row.id,
     userId: row.user_id,
     name: row.name,
-    gmail: row.gmail ?? null,
+    gmail: row.gmail ?? (row.username?.includes('@') ? row.username : null),
     username: row.username,
     phoneLast4: row.phone_last4,
     deviceName: row.device_name,
